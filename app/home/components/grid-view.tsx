@@ -7,7 +7,6 @@ import type { MemoryLane, DateFilterState } from "../types";
 
 interface GridViewProps {
   lanes: MemoryLane[];
-  allLanes: MemoryLane[];
   filterState: DateFilterState;
   filterTitle: string;
   availableYears: number[];
@@ -17,12 +16,10 @@ interface GridViewProps {
   onMonthSelect: (month: number) => void;
   onDaySelect: (day: number) => void;
   onFilterReset: () => void;
-  onLaneSelect: (index: number) => void;
 }
 
 export function GridView({
   lanes,
-  allLanes,
   filterState,
   filterTitle,
   availableYears,
@@ -32,7 +29,6 @@ export function GridView({
   onMonthSelect,
   onDaySelect,
   onFilterReset,
-  onLaneSelect,
 }: GridViewProps) {
   return (
     <motion.div
@@ -59,7 +55,7 @@ export function GridView({
           onReset={onFilterReset}
         />
 
-        <LaneGrid lanes={lanes} allLanes={allLanes} onSelect={onLaneSelect} />
+        <LaneGrid lanes={lanes} />
 
         <EmptyState show={lanes.length === 0} />
       </div>
@@ -79,15 +75,7 @@ function GridBackground() {
   );
 }
 
-function LaneGrid({
-  lanes,
-  allLanes,
-  onSelect,
-}: {
-  lanes: MemoryLane[];
-  allLanes: MemoryLane[];
-  onSelect: (index: number) => void;
-}) {
+function LaneGrid({ lanes }: { lanes: MemoryLane[] }) {
   const gridClass = getGridClass(lanes.length);
 
   return (
@@ -100,17 +88,9 @@ function LaneGrid({
         transition={{ duration: 0.3 }}
         className={`mt-8 grid gap-6 ${gridClass}`}
       >
-        {lanes.map((lane, index) => {
-          const originalIndex = allLanes.findIndex((l) => l.id === lane.id);
-          return (
-            <MemoryLaneCard
-              key={lane.id}
-              lane={lane}
-              index={index}
-              onClick={() => onSelect(originalIndex)}
-            />
-          );
-        })}
+        {lanes.map((lane, index) => (
+          <MemoryLaneCard key={lane.id} lane={lane} index={index} />
+        ))}
       </motion.div>
     </AnimatePresence>
   );

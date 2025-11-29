@@ -22,7 +22,6 @@ export default function HomePage() {
     hasScrolled,
     imageRef,
     handleSelect,
-    setActiveIndex,
     setImageLoaded,
   } = useFullscreenNavigation({
     totalItems: mockMemoryLanes.length,
@@ -38,15 +37,6 @@ export default function HomePage() {
       current === "fullscreen" ? "grid" : "fullscreen"
     );
   }, []);
-
-  const handleGridSelect = useCallback(
-    (index: number) => {
-      setActiveIndex(index);
-      setImageLoaded(false);
-      setViewMode("fullscreen");
-    },
-    [setActiveIndex, setImageLoaded]
-  );
 
   const handleCreateNew = useCallback(() => {
     setShowModal(true);
@@ -72,7 +62,6 @@ export default function HomePage() {
           <GridView
             key="grid"
             lanes={dateFilter.filteredLanes}
-            allLanes={mockMemoryLanes}
             filterState={dateFilter.state}
             filterTitle={dateFilter.getFilterTitle()}
             availableYears={dateFilter.availableYears}
@@ -82,7 +71,6 @@ export default function HomePage() {
             onMonthSelect={dateFilter.selectMonth}
             onDaySelect={dateFilter.selectDay}
             onFilterReset={dateFilter.reset}
-            onLaneSelect={handleGridSelect}
           />
         )}
       </AnimatePresence>
