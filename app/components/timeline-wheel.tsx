@@ -6,7 +6,6 @@ import { motion } from "motion/react";
 export interface TimelineItem {
   id: string;
   date: string;
-  [key: string]: unknown;
 }
 
 interface TimelineWheelProps<T extends TimelineItem> {
