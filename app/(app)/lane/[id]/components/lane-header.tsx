@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { useTheme } from "@/app/context/theme-context";
-import type { MemoryLane } from "../types";
+import type { MemoryLane } from "@/lib/supabase/types";
 
 interface LaneHeaderProps {
   lane: MemoryLane;
@@ -27,7 +27,7 @@ export function LaneHeader({ lane, memoryCount }: LaneHeaderProps) {
           initial={{ scale: 1.1 }}
           animate={{ scale: 1 }}
           transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
-          src={lane.coverImage}
+          src={lane.cover_image}
           alt={lane.title}
           className="h-full w-full object-cover"
         />

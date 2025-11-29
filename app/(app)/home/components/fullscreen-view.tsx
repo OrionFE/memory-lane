@@ -36,7 +36,7 @@ export function FullscreenView({
         >
           <img
             ref={imageRef}
-            src={lane.coverImage}
+            src={lane.cover_image}
             alt={lane.title}
             className={`h-full w-full object-cover transition-opacity duration-700 ${
               imageLoaded ? "opacity-100" : "opacity-0"

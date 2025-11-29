@@ -3,11 +3,15 @@
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Form, Input, Label, TextField } from "@heroui/react";
+import { useAuth } from "@/app/context/auth-context";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { login, loginAsGuest } = useAuth();
   const imageRef = useRef<HTMLDivElement>(null);
   const [transform, setTransform] = useState({ x: 0, y: 0 });
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
     if (!imageRef.current) return;
@@ -19,7 +23,6 @@ export default function LoginPage() {
     const offsetX = (e.clientX - centerX) / (rect.width / 2);
     const offsetY = (e.clientY - centerY) / (rect.height / 2);
 
-    // Apply a subtle movement of 5px, more seems too much lol but you can tweak it to your liking
     setTransform({
       x: offsetX * 5,
       y: offsetY * 5,
@@ -27,16 +30,31 @@ export default function LoginPage() {
   }
 
   function handleMouseLeave() {
-    // Smoothly reset to center
     setTransform({ x: 0, y: 0 });
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    router.push("/home");
+    setError("");
+    setIsLoading(true);
+
+    const formData = new FormData(e.currentTarget);
+    const email = formData.get("email") as string;
+    const password = formData.get("password") as string;
+
+    const result = await login(email, password);
+
+    if (result.error) {
+      setError(result.error);
+    } else {
+      router.push("/home");
+    }
+
+    setIsLoading(false);
   }
 
   function handleGuestLogin() {
+    loginAsGuest();
     router.push("/home");
   }
 
@@ -60,7 +78,7 @@ export default function LoginPage() {
         <div className="relative z-10 flex h-full flex-col justify-between p-10">
           {/* Top Quote Label */}
           <div className="flex items-center gap-4">
-            <span className="text-xs font-medium uppercase tracking-[0.2em] text-white/80 ">
+            <span className="text-xs font-medium uppercase tracking-[0.2em] text-white/80">
               Memories are timeless treasures of the heart.
             </span>
             <div className="h-px w-16 bg-white/40" />
@@ -97,12 +115,13 @@ export default function LoginPage() {
           {/* Login Form */}
           <Form onSubmit={handleSubmit} className="w-full max-w-sm">
             <div className="flex flex-col gap-5">
-              <TextField name="username" isRequired>
+              <TextField name="email" isRequired>
                 <Label className="mb-1.5 block text-sm font-medium text-black">
-                  Username
+                  Email
                 </Label>
                 <Input
-                  placeholder="Enter your username"
+                  type="email"
+                  placeholder="Enter your email"
                   className="w-full rounded-full border border-gray-200 bg-gray-50 px-4 py-3 text-black placeholder:text-gray-400 focus:border-black focus:outline-none"
                 />
               </TextField>
@@ -117,12 +136,17 @@ export default function LoginPage() {
                 />
               </TextField>
 
+              {error && (
+                <p className="text-center text-sm text-red-500">{error}</p>
+              )}
+
               {/* Sign In Button */}
               <Button
                 type="submit"
-                className="mt-2 w-full rounded-full bg-black py-6 text-base font-medium text-white transition-opacity hover:opacity-90"
+                isDisabled={isLoading}
+                className="mt-2 w-full rounded-full bg-black py-6 text-base font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
               >
-                Sign In
+                {isLoading ? "Signing in..." : "Sign In"}
               </Button>
 
               {/* Guest Button */}
@@ -136,6 +160,11 @@ export default function LoginPage() {
               </Button>
             </div>
           </Form>
+
+          {/* Demo hint */}
+          <p className="mt-6 text-xs text-gray-400">
+            Demo: demo@memorylane.com / demo123456
+          </p>
         </div>
 
         {/* Footer */}

@@ -1,23 +1,172 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import { motion } from "motion/react";
+import { useCreateMemory } from "@/lib/query/hooks";
+import { uploadImage } from "@/lib/supabase/storage";
+import { useAuth } from "@/app/context/auth-context";
+import { useTheme } from "@/app/context/theme-context";
 
 interface AddMemoryModalProps {
+  laneId: string;
   onClose: () => void;
+  onSuccess?: () => void;
 }
 
-export function AddMemoryModal({ onClose }: AddMemoryModalProps) {
+interface ImageFile {
+  file: File;
+  preview: string;
+}
+
+const MAX_IMAGES = 4;
+
+export function AddMemoryModal({
+  laneId,
+  onClose,
+  onSuccess,
+}: AddMemoryModalProps) {
+  const { user } = useAuth();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+  const createMemory = useCreateMemory();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [images, setImages] = useState<string[]>([]);
+  const [date, setDate] = useState(
+    () => new Date().toISOString().split("T")[0]
+  );
+  const [time, setTime] = useState(() => new Date().toTimeString().slice(0, 5));
+  const [images, setImages] = useState<ImageFile[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [error, setError] = useState("");
+
+  const isValid =
+    title.trim() && description.trim() && date && time && images.length >= 1;
+
+  const openFilePicker = useCallback(() => {
+    fileInputRef.current?.click();
+  }, []);
+
+  const handleFileChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+
+      const remainingSlots = MAX_IMAGES - images.length;
+      const filesToAdd = files.slice(0, remainingSlots);
+
+      for (const file of filesToAdd) {
+        if (!file.type.startsWith("image/")) {
+          setError("Please select only image files");
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          setError("Each image must be less than 5MB");
+          return;
+        }
+      }
+
+      const newImages: ImageFile[] = filesToAdd.map((file) => ({
+        file,
+        preview: URL.createObjectURL(file),
+      }));
+
+      setImages((prev) => [...prev, ...newImages]);
+      setError("");
+
+      // Reset input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    },
+    [images.length]
+  );
+
+  const handleRemoveImage = useCallback((index: number) => {
+    setImages((prev) => {
+      const updated = [...prev];
+      URL.revokeObjectURL(updated[index].preview);
+      updated.splice(index, 1);
+      return updated;
+    });
+  }, []);
+
+  const handleSubmit = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      setError("");
+
+      if (!user) {
+        setError("You must be logged in to create a memory");
+        return;
+      }
+
+      if (images.length === 0) {
+        setError("Please add at least one image");
+        return;
+      }
+
+      if (!title.trim() || !description.trim() || !date || !time) {
+        setError("Please fill in all fields");
+        return;
+      }
+
+      setIsUploading(true);
+
+      try {
+        // Upload all images
+        const imageUrls: string[] = [];
+        for (const img of images) {
+          const url = await uploadImage(img.file, "memories");
+          imageUrls.push(url);
+        }
+
+        const timestamp = new Date(`${date}T${time}`).toISOString();
+
+        await createMemory.mutateAsync({
+          lane_id: laneId,
+          title: title.trim(),
+          description: description.trim(),
+          timestamp,
+          images: imageUrls,
+          user_id: user.id,
+        });
+
+        // Cleanup previews
+        images.forEach((img) => URL.revokeObjectURL(img.preview));
+
+        onSuccess?.();
+        onClose();
+      } catch (err) {
+        console.error("Failed to create memory:", err);
+        setError("Failed to create memory. Please try again.");
+      } finally {
+        setIsUploading(false);
+      }
+    },
+    [
+      user,
+      images,
+      title,
+      description,
+      date,
+      time,
+      laneId,
+      createMemory,
+      onSuccess,
+      onClose,
+    ]
+  );
+
+  const isSubmitting = isUploading || createMemory.isPending;
 
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <motion.div
@@ -25,16 +174,32 @@ export function AddMemoryModal({ onClose }: AddMemoryModalProps) {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
         transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
-        className="w-full max-w-lg overflow-hidden rounded-2xl bg-neutral-900 shadow-2xl"
+        className={`w-full max-w-lg overflow-hidden rounded-2xl shadow-2xl ${
+          isDark ? "bg-neutral-900" : "bg-white"
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="border-b border-white/10 px-6 py-4">
+        <div
+          className={`border-b px-6 py-4 ${
+            isDark ? "border-white/10" : "border-gray-100"
+          }`}
+        >
           <div className="flex items-center justify-between">
-            <h2 className="font-playfair text-xl text-white">New Memory</h2>
+            <h2
+              className={`font-playfair text-xl ${
+                isDark ? "text-white" : "text-black"
+              }`}
+            >
+              New Memory
+            </h2>
             <button
               onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-white/50 transition-colors hover:bg-white/10 hover:text-white"
+              className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+                isDark
+                  ? "text-white/50 hover:bg-white/10 hover:text-white"
+                  : "text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              }`}
             >
               <svg
                 className="h-5 w-5"
@@ -54,79 +219,136 @@ export function AddMemoryModal({ onClose }: AddMemoryModalProps) {
         </div>
 
         {/* Form */}
-        <form className="space-y-5 p-6">
+        <form onSubmit={handleSubmit} className="space-y-5 p-6">
           {/* Title */}
           <div>
-            <label className="mb-2 block text-sm font-medium text-white/70">
-              Title
+            <label
+              className={`mb-1.5 block text-sm font-medium ${
+                isDark ? "text-white/70" : "text-black"
+              }`}
+            >
+              Title <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="What happened?"
-              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white placeholder:text-white/30 transition-colors focus:border-white/30 focus:outline-none"
+              className={`w-full rounded-xl border px-4 py-3 transition-colors focus:outline-none ${
+                isDark
+                  ? "border-white/10 bg-white/5 text-white placeholder:text-white/30 focus:border-white/30"
+                  : "border-gray-200 bg-gray-50 text-black placeholder:text-gray-400 focus:border-black focus:bg-white"
+              }`}
             />
           </div>
 
           {/* Description */}
           <div>
-            <label className="mb-2 block text-sm font-medium text-white/70">
-              Description
+            <label
+              className={`mb-1.5 block text-sm font-medium ${
+                isDark ? "text-white/70" : "text-black"
+              }`}
+            >
+              Description <span className="text-red-500">*</span>
             </label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Tell the story..."
               rows={3}
-              className="w-full resize-none rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white placeholder:text-white/30 transition-colors focus:border-white/30 focus:outline-none"
+              className={`w-full resize-none rounded-xl border px-4 py-3 transition-colors focus:outline-none ${
+                isDark
+                  ? "border-white/10 bg-white/5 text-white placeholder:text-white/30 focus:border-white/30"
+                  : "border-gray-200 bg-gray-50 text-black placeholder:text-gray-400 focus:border-black focus:bg-white"
+              }`}
             />
           </div>
 
           {/* Date & Time */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="mb-2 block text-sm font-medium text-white/70">
-                Date
+              <label
+                className={`mb-1.5 block text-sm font-medium ${
+                  isDark ? "text-white/70" : "text-black"
+                }`}
+              >
+                Date <span className="text-red-500">*</span>
               </label>
               <input
                 type="date"
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white transition-colors focus:border-white/30 focus:outline-none"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className={`w-full rounded-xl border px-4 py-3 transition-colors focus:outline-none ${
+                  isDark
+                    ? "border-white/10 bg-white/5 text-white focus:border-white/30 scheme-dark"
+                    : "border-gray-200 bg-gray-50 text-black focus:border-black focus:bg-white"
+                }`}
               />
             </div>
             <div>
-              <label className="mb-2 block text-sm font-medium text-white/70">
-                Time
+              <label
+                className={`mb-1.5 block text-sm font-medium ${
+                  isDark ? "text-white/70" : "text-black"
+                }`}
+              >
+                Time <span className="text-red-500">*</span>
               </label>
               <input
                 type="time"
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-white transition-colors focus:border-white/30 focus:outline-none"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                className={`w-full rounded-xl border px-4 py-3 transition-colors focus:outline-none ${
+                  isDark
+                    ? "border-white/10 bg-white/5 text-white focus:border-white/30 scheme-dark"
+                    : "border-gray-200 bg-gray-50 text-black focus:border-black focus:bg-white"
+                }`}
               />
             </div>
           </div>
 
           {/* Images */}
           <div>
-            <label className="mb-2 block text-sm font-medium text-white/70">
-              Photos
+            <label
+              className={`mb-1.5 block text-sm font-medium ${
+                isDark ? "text-white/70" : "text-black"
+              }`}
+            >
+              Photos <span className="text-red-500">*</span>
+              <span
+                className={`ml-2 font-normal ${
+                  isDark ? "text-white/40" : "text-gray-400"
+                }`}
+              >
+                ({images.length}/{MAX_IMAGES})
+              </span>
             </label>
+
+            {/* Hidden file input */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/jpg,image/gif,image/webp"
+              multiple
+              onChange={handleFileChange}
+              className="sr-only"
+            />
+
             <div className="grid grid-cols-4 gap-2">
-              {images.map((img, i) => (
+              {/* Image previews */}
+              {images.map((img, index) => (
                 <div
-                  key={i}
-                  className="relative aspect-square overflow-hidden rounded-lg"
+                  key={index}
+                  className="relative aspect-square overflow-hidden rounded-xl"
                 >
                   <img
-                    src={img}
-                    alt=""
+                    src={img.preview}
+                    alt={`Preview ${index + 1}`}
                     className="h-full w-full object-cover"
                   />
                   <button
                     type="button"
-                    onClick={() =>
-                      setImages(images.filter((_, idx) => idx !== i))
-                    }
-                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white"
+                    onClick={() => handleRemoveImage(index)}
+                    className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80"
                   >
                     <svg
                       className="h-3 w-3"
@@ -146,49 +368,80 @@ export function AddMemoryModal({ onClose }: AddMemoryModalProps) {
               ))}
 
               {/* Add photo button */}
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="flex aspect-square items-center justify-center rounded-lg border-2 border-dashed border-white/20 text-white/40 transition-colors hover:border-white/40 hover:text-white/60"
-              >
-                <svg
-                  className="h-6 w-6"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+              {images.length < MAX_IMAGES && (
+                <button
+                  type="button"
+                  onClick={openFilePicker}
+                  className={`flex aspect-square flex-col items-center justify-center rounded-xl border-2 border-dashed transition-colors ${
+                    isDark
+                      ? "border-white/20 text-white/40 hover:border-white/40 hover:text-white/60"
+                      : "border-gray-200 text-gray-400 hover:border-gray-300 hover:text-gray-500"
+                  }`}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
-              </motion.button>
+                  <svg
+                    className="h-6 w-6"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={1.5}
+                      d="M12 4v16m8-8H4"
+                    />
+                  </svg>
+                </button>
+              )}
             </div>
+
+            <p
+              className={`mt-2 text-xs ${
+                isDark ? "text-white/40" : "text-gray-400"
+              }`}
+            >
+              Add 1-4 photos. PNG, JPG, GIF, WebP up to 5MB each.
+            </p>
           </div>
+
+          {/* Error */}
+          {error && (
+            <p className="text-center text-sm text-red-500" role="alert">
+              {error}
+            </p>
+          )}
         </form>
 
         {/* Footer */}
-        <div className="flex gap-3 border-t border-white/10 px-6 py-4">
-          <motion.button
+        <div
+          className={`flex gap-3 border-t px-6 py-4 ${
+            isDark ? "border-white/10" : "border-gray-100"
+          }`}
+        >
+          <button
             type="button"
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.99 }}
             onClick={onClose}
-            className="flex-1 rounded-full border border-white/20 bg-transparent py-3 text-sm font-medium text-white transition-colors hover:bg-white/5"
+            disabled={isSubmitting}
+            className={`flex-1 rounded-full border py-3 text-sm font-medium transition-colors disabled:opacity-50 ${
+              isDark
+                ? "border-white/20 bg-transparent text-white hover:bg-white/5"
+                : "border-gray-200 bg-white text-black hover:bg-gray-50"
+            }`}
           >
             Cancel
-          </motion.button>
-          <motion.button
-            type="submit"
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.99 }}
-            className="flex-1 rounded-full bg-white py-3 text-sm font-medium text-black transition-opacity hover:opacity-90"
+          </button>
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={!isValid || isSubmitting}
+            className={`flex-1 rounded-full py-3 text-sm font-medium transition-opacity disabled:cursor-not-allowed disabled:opacity-50 ${
+              isDark
+                ? "bg-white text-black hover:opacity-90"
+                : "bg-black text-white hover:opacity-90"
+            }`}
           >
-            Save Memory
-          </motion.button>
+            {isSubmitting ? "Saving..." : "Save Memory"}
+          </button>
         </div>
       </motion.div>
     </motion.div>

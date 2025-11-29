@@ -1,11 +1,5 @@
-export interface MemoryLane {
-  id: string;
-  title: string;
-  description: string;
-  coverImage: string;
-  memoryCount: number;
-  date: string;
-}
+// Re-export MemoryLane from Supabase types
+export type { MemoryLane } from "@/lib/supabase/types";
 
 export type ViewMode = "fullscreen" | "grid";
 

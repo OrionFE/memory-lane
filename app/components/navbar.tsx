@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import { useTheme } from "@/app/context/theme-context";
+import { useAuth } from "@/app/context/auth-context";
 
 type ViewMode = "fullscreen" | "grid";
 
@@ -18,14 +19,13 @@ export function Navbar({
   onCreateNew,
 }: NavbarProps) {
   const { theme, toggleTheme } = useTheme();
+  const { canEdit, user, isGuest, logout } = useAuth();
   const isDark = theme === "dark";
   const isGrid = viewMode === "grid";
 
   const textColor = isGrid && !isDark ? "text-neutral-900" : "text-white";
   const textMuted = isGrid && !isDark ? "text-neutral-500" : "text-white/70";
   const hoverBg = isGrid && !isDark ? "hover:bg-black/5" : "hover:bg-white/10";
-
-  // Navbar background: light mode grid = opaque white, otherwise transparent white
   const navBg = isGrid && !isDark ? "bg-white/85" : "bg-white/10";
 
   return (
@@ -38,12 +38,24 @@ export function Navbar({
       <div
         className={`mx-auto flex h-12 max-w-5xl items-center justify-between rounded-full px-2 backdrop-blur-xl ${navBg}`}
       >
-        <span className={`pl-4 font-playfair text-lg ${textColor}`}>
-          Memory Lane
-        </span>
+        <div className="flex items-center gap-3">
+          <span className={`pl-4 font-playfair text-lg ${textColor}`}>
+            Memory Lane
+          </span>
+          {isGuest && (
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs ${
+                isGrid && !isDark
+                  ? "bg-neutral-100 text-neutral-500"
+                  : "bg-white/10 text-white/50"
+              }`}
+            >
+              Guest
+            </span>
+          )}
+        </div>
 
         <div className="flex items-center gap-2">
-          {/* Only show theme toggle in grid view */}
           {isGrid && (
             <ThemeToggle
               isDark={isDark}
@@ -59,26 +71,29 @@ export function Navbar({
             hoverBg={hoverBg}
           />
 
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={onCreateNew}
-            className={`rounded-full px-4 py-1.5 text-sm font-medium ${
-              isGrid && !isDark
-                ? "bg-neutral-900 text-white"
-                : "bg-white text-black"
-            }`}
-          >
-            New
-          </motion.button>
+          {canEdit && (
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={onCreateNew}
+              className={`rounded-full px-4 py-1.5 text-sm font-medium ${
+                isGrid && !isDark
+                  ? "bg-neutral-900 text-white"
+                  : "bg-white text-black"
+              }`}
+            >
+              New
+            </motion.button>
+          )}
 
           <Link
             href="/"
+            onClick={logout}
             className={`px-3 py-1.5 text-sm transition-colors ${textMuted} ${
               isGrid && !isDark ? "hover:text-neutral-900" : "hover:text-white"
             }`}
           >
-            Sign Out
+            {user ? "Sign Out" : "Exit"}
           </Link>
         </div>
       </div>

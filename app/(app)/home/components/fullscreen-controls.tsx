@@ -92,7 +92,7 @@ function LaneInfo({
 
           <p className="mt-3 text-lg text-white/70">{lane.description}</p>
 
-          <div className="mt-6 flex items-center gap-4">
+          <div className="mt-6">
             <Link href={`/lane/${lane.id}`}>
               <motion.button
                 whileHover={{ scale: 1.02 }}
@@ -102,9 +102,6 @@ function LaneInfo({
                 View Memories
               </motion.button>
             </Link>
-            <span className="text-sm text-white/50">
-              {lane.memoryCount} memories
-            </span>
           </div>
         </motion.div>
       </AnimatePresence>

@@ -74,7 +74,7 @@ export function GridView({
 function GridBackground({ isDark }: { isDark: boolean }) {
   return (
     <div
-      className={`pointer-events-none absolute inset-0 bg-[length:40px_40px] opacity-[0.03] ${
+      className={`pointer-events-none absolute inset-0 bg-size-[40px_40px] opacity-[0.03] ${
         isDark
           ? "bg-[radial-gradient(circle_at_1px_1px,white_1px,transparent_0)]"
           : "bg-[radial-gradient(circle_at_1px_1px,black_1px,transparent_0)]"
