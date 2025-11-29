@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import { useUpdateMemory } from "@/lib/query/hooks";
 import { uploadImage } from "@/lib/supabase/storage";
@@ -171,11 +172,15 @@ export function EditMemoryModal({
         .filter((img) => !img.isExisting)
         .forEach((img) => URL.revokeObjectURL(img.preview));
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const isSubmitting = isUploading || updateMemory.isPending;
 
-  return (
+  // Use portal to render at document root (fixes z-index issues with transforms)
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -447,6 +452,7 @@ export function EditMemoryModal({
           </button>
         </div>
       </motion.div>
-    </motion.div>
+    </motion.div>,
+    document.body
   );
 }

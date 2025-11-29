@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { AnimatePresence } from "motion/react";
 import { useLanes } from "@/lib/query/hooks";
 import { Navbar } from "@/app/components/navbar";
+import { Loader } from "@/app/components/loader";
 import { useDateFilter } from "./hooks/use-date-filter";
 import { useFullscreenNavigation } from "./hooks/use-fullscreen-navigation";
 import { FullscreenView } from "./components/fullscreen-view";
@@ -50,12 +51,7 @@ export default function HomePage() {
 
   // Loading state
   if (isLoading) {
-    return (
-      <div className="flex h-screen w-full items-center gap-2 justify-center text-center bg-black">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/30 border-t-transparent" />
-        <p className="text-sm text-white/50">Loading memory lanes...</p>
-      </div>
-    );
+    return <Loader message="Loading memory lanes..." variant="dark" />;
   }
 
   // Empty state
@@ -92,7 +88,7 @@ export default function HomePage() {
     <div className="relative h-screen w-full overflow-hidden bg-black">
       {/* View modes */}
       <AnimatePresence mode="wait">
-        {viewMode === "fullscreen" ? (
+        {viewMode === "fullscreen" && activeLane ? (
           <FullscreenView
             key="fullscreen"
             lane={activeLane}

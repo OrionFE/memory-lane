@@ -26,12 +26,15 @@ export function useFullscreenNavigation({
   const [hasScrolled, setHasScrolled] = useState(false);
   const imageRef = useRef<HTMLImageElement>(null);
 
+  // Compute safe index - always clamp to valid bounds
+  const safeIndex = totalItems > 0 ? Math.min(activeIndex, totalItems - 1) : 0;
+
   // Handle cached images that load before React hydration
   useEffect(() => {
     if (imageRef.current?.complete) {
       requestAnimationFrame(() => setImageLoaded(true));
     }
-  }, [activeIndex]);
+  }, [safeIndex]);
 
   const handleSelect = useCallback((index: number) => {
     setActiveIndex((current) => {
@@ -59,11 +62,17 @@ export function useFullscreenNavigation({
       }, throttleMs);
 
       if (e.deltaY > 0) {
-        setActiveIndex((prev) => Math.min(totalItems - 1, prev + 1));
-        setImageLoaded(false);
+        setActiveIndex((prev) => {
+          const next = Math.min(totalItems - 1, prev + 1);
+          if (next !== prev) setImageLoaded(false);
+          return next;
+        });
       } else if (e.deltaY < 0) {
-        setActiveIndex((prev) => Math.max(0, prev - 1));
-        setImageLoaded(false);
+        setActiveIndex((prev) => {
+          const next = Math.max(0, prev - 1);
+          if (next !== prev) setImageLoaded(false);
+          return next;
+        });
       }
     };
 
@@ -71,13 +80,19 @@ export function useFullscreenNavigation({
       if (e.key === "ArrowDown" || e.key === "ArrowRight") {
         e.preventDefault();
         setHasScrolled(true);
-        setActiveIndex((prev) => Math.min(totalItems - 1, prev + 1));
-        setImageLoaded(false);
+        setActiveIndex((prev) => {
+          const next = Math.min(totalItems - 1, prev + 1);
+          if (next !== prev) setImageLoaded(false);
+          return next;
+        });
       } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
         e.preventDefault();
         setHasScrolled(true);
-        setActiveIndex((prev) => Math.max(0, prev - 1));
-        setImageLoaded(false);
+        setActiveIndex((prev) => {
+          const next = Math.max(0, prev - 1);
+          if (next !== prev) setImageLoaded(false);
+          return next;
+        });
       }
     };
 
@@ -91,7 +106,7 @@ export function useFullscreenNavigation({
   }, [isEnabled, totalItems, throttleMs]);
 
   return {
-    activeIndex,
+    activeIndex: safeIndex,
     imageLoaded,
     hasScrolled,
     imageRef,

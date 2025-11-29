@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useTheme } from "@/app/context/theme-context";
 import { useAuth } from "@/app/context/auth-context";
 import { useLane, useMemories } from "@/lib/query/hooks";
+import { Loader } from "@/app/components/loader";
 import { LaneNavbar } from "./components/lane-navbar";
 import { LaneHeader } from "./components/lane-header";
 import { Timeline } from "./components/timeline";
@@ -36,28 +37,7 @@ export default function LanePage({ params }: PageProps) {
 
   // Loading state
   if (isLoadingLane || isLoadingMemories) {
-    return (
-      <div
-        className={`flex min-h-screen items-center justify-center ${
-          isDark ? "bg-neutral-950" : "bg-stone-50"
-        }`}
-      >
-        <div className="text-center">
-          <div
-            className={`h-8 w-8 animate-spin rounded-full border-2 border-t-transparent ${
-              isDark ? "border-white/30" : "border-black/30"
-            }`}
-          />
-          <p
-            className={`mt-4 text-sm ${
-              isDark ? "text-white/50" : "text-neutral-500"
-            }`}
-          >
-            Loading memories...
-          </p>
-        </div>
-      </div>
-    );
+    return <Loader message="Loading memories..." />;
   }
 
   // Not found

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import { useDeleteMemory } from "@/lib/query/hooks";
 import { useTheme } from "@/app/context/theme-context";
@@ -39,7 +40,9 @@ export function DeleteMemoryModal({
     }
   }, [memory.id, memory.lane_id, deleteMemory, onSuccess, onClose]);
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -132,6 +135,7 @@ export function DeleteMemoryModal({
           </button>
         </div>
       </motion.div>
-    </motion.div>
+    </motion.div>,
+    document.body
   );
 }
