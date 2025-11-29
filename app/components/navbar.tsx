@@ -40,7 +40,7 @@ export function Navbar({
       >
         <div className="flex items-center gap-3">
           <span className={`pl-4 font-playfair text-lg ${textColor}`}>
-            Memory Lane
+            Memory Lane.
           </span>
           {isGuest && (
             <span
@@ -93,7 +93,7 @@ export function Navbar({
               isGrid && !isDark ? "hover:text-neutral-900" : "hover:text-white"
             }`}
           >
-            {user ? "Sign Out" : "Exit"}
+            {user ? "Sign Out" : "Login"}
           </Link>
         </div>
       </div>

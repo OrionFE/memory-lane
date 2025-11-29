@@ -160,16 +160,11 @@ export default function LoginPage() {
               </Button>
             </div>
           </Form>
-
-          {/* Demo hint */}
-          <p className="mt-6 text-xs text-gray-400">
-            Demo: demo@memorylane.com / demo123456
-          </p>
         </div>
 
         {/* Footer */}
         <div className="px-8 pb-8 text-center">
-          <p className="text-sm text-gray-500">
+          <p className="text-sm italic text-gray-500">
             Your memories, safely stored forever
           </p>
         </div>

@@ -26,7 +26,7 @@ export function useLanes() {
       const { data, error } = await supabase
         .from("memory_lanes")
         .select("*")
-        .order("date", { ascending: false });
+        .order("date", { ascending: true });
 
       if (error) throw error;
       return (data ?? []) as MemoryLane[];
