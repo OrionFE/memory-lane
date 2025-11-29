@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { useTheme } from "@/app/context/theme-context";
 import type { Memory } from "../types";
 
 interface MemoryCardProps {
@@ -10,6 +11,8 @@ interface MemoryCardProps {
 }
 
 export function MemoryCard({ memory, index }: MemoryCardProps) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [openImage, setOpenImage] = useState<string | null>(null);
 
   const imageCount = memory.images.length;
@@ -53,20 +56,36 @@ export function MemoryCard({ memory, index }: MemoryCardProps) {
       className="relative"
     >
       {/* Timeline marker */}
-      <div className="absolute -left-[37px] top-1 hidden h-2.5 w-2.5 rounded-full bg-white md:block" />
+      <div
+        className={`absolute -left-[37px] top-1 hidden h-2.5 w-2.5 rounded-full md:block ${
+          isDark ? "bg-white" : "bg-neutral-900"
+        }`}
+      />
 
       {/* Date */}
-      <p className="mb-2 text-sm text-white/40">
+      <p
+        className={`mb-2 text-sm ${
+          isDark ? "text-white/40" : "text-neutral-500"
+        }`}
+      >
         {formattedDate} · {formattedTime}
       </p>
 
       {/* Title */}
-      <h3 className="font-playfair text-2xl text-white md:text-3xl">
+      <h3
+        className={`font-playfair text-2xl md:text-3xl ${
+          isDark ? "text-white" : "text-neutral-900"
+        }`}
+      >
         {memory.title}
       </h3>
 
       {/* Description */}
-      <p className="mt-3 text-base leading-relaxed text-white/60 md:text-lg">
+      <p
+        className={`mt-3 text-base leading-relaxed md:text-lg ${
+          isDark ? "text-white/60" : "text-neutral-600"
+        }`}
+      >
         {memory.description}
       </p>
 
@@ -82,7 +101,7 @@ export function MemoryCard({ memory, index }: MemoryCardProps) {
             <motion.img
               src={src}
               alt=""
-              className="h-full w-full object-cover cursor-zoom-in"
+              className="h-full w-full cursor-zoom-in object-cover"
               whileHover={{ scale: 1.05 }}
               transition={{ duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
             />

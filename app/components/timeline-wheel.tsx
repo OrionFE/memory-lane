@@ -75,8 +75,7 @@ export function TimelineWheel<T extends TimelineItem>({
                 {isActive && (
                   <motion.div
                     layoutId="activeRing"
-                    className="absolute inset-0 rounded-full ring-2 ring-white/50"
-                    style={{ margin: "-4px" }}
+                    className="absolute inset-0 -m-1 rounded-full ring-2 ring-white/50"
                   />
                 )}
               </motion.div>

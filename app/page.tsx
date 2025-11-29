@@ -51,11 +51,8 @@ export default function LoginPage() {
       >
         {/* Background Image with Parallax */}
         <div
-          className="absolute -inset-4 bg-cover bg-center bg-no-repeat transition-transform duration-200 ease-out"
-          style={{
-            backgroundImage: "url('/img/background.jpg')",
-            transform: `translate(${transform.x}px, ${transform.y}px) scale(1.1)`,
-          }}
+          className="absolute -inset-4 scale-110 bg-[url('/img/background.jpg')] bg-cover bg-center bg-no-repeat transition-transform duration-200 ease-out"
+          style={{ transform: `translate(${transform.x}px, ${transform.y}px)` }}
         />
         <div className="absolute inset-0 bg-black/30" />
 

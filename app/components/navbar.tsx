@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
+import { useTheme } from "@/app/context/theme-context";
 
 type ViewMode = "fullscreen" | "grid";
 
@@ -16,6 +17,17 @@ export function Navbar({
   onViewModeToggle,
   onCreateNew,
 }: NavbarProps) {
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === "dark";
+  const isGrid = viewMode === "grid";
+
+  const textColor = isGrid && !isDark ? "text-neutral-900" : "text-white";
+  const textMuted = isGrid && !isDark ? "text-neutral-500" : "text-white/70";
+  const hoverBg = isGrid && !isDark ? "hover:bg-black/5" : "hover:bg-white/10";
+
+  // Navbar background: light mode grid = opaque white, otherwise transparent white
+  const navBg = isGrid && !isDark ? "bg-white/85" : "bg-white/10";
+
   return (
     <motion.header
       initial={{ opacity: 0, y: -20 }}
@@ -24,31 +36,47 @@ export function Navbar({
       className="absolute left-4 right-4 top-4 z-50 md:left-6 md:right-6"
     >
       <div
-        className="mx-auto flex h-12 max-w-5xl items-center justify-between rounded-full px-2"
-        style={{
-          backgroundColor: "rgba(255,255,255,0.1)",
-          backdropFilter: "blur(20px)",
-        }}
+        className={`mx-auto flex h-12 max-w-5xl items-center justify-between rounded-full px-2 backdrop-blur-xl ${navBg}`}
       >
-        <span className="pl-4 font-playfair text-lg text-white">
+        <span className={`pl-4 font-playfair text-lg ${textColor}`}>
           Memory Lane
         </span>
 
         <div className="flex items-center gap-2">
-          <ViewModeToggle viewMode={viewMode} onToggle={onViewModeToggle} />
+          {/* Only show theme toggle in grid view */}
+          {isGrid && (
+            <ThemeToggle
+              isDark={isDark}
+              onToggle={toggleTheme}
+              isGrid={isGrid}
+            />
+          )}
+
+          <ViewModeToggle
+            viewMode={viewMode}
+            onToggle={onViewModeToggle}
+            textMuted={textMuted}
+            hoverBg={hoverBg}
+          />
 
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={onCreateNew}
-            className="rounded-full bg-white px-4 py-1.5 text-sm font-medium text-black"
+            className={`rounded-full px-4 py-1.5 text-sm font-medium ${
+              isGrid && !isDark
+                ? "bg-neutral-900 text-white"
+                : "bg-white text-black"
+            }`}
           >
             New
           </motion.button>
 
           <Link
             href="/"
-            className="px-3 py-1.5 text-sm text-white/70 transition-colors hover:text-white"
+            className={`px-3 py-1.5 text-sm transition-colors ${textMuted} ${
+              isGrid && !isDark ? "hover:text-neutral-900" : "hover:text-white"
+            }`}
           >
             Sign Out
           </Link>
@@ -58,12 +86,83 @@ export function Navbar({
   );
 }
 
+function ThemeToggle({
+  isDark,
+  onToggle,
+  isGrid,
+}: {
+  isDark: boolean;
+  onToggle: () => void;
+  isGrid: boolean;
+}) {
+  const textMuted = isGrid && !isDark ? "text-neutral-500" : "text-white/70";
+  const hoverBg = isGrid && !isDark ? "hover:bg-black/5" : "hover:bg-white/10";
+  const hoverText =
+    isGrid && !isDark ? "hover:text-neutral-900" : "hover:text-white";
+
+  return (
+    <motion.button
+      whileHover={{ scale: 1.05 }}
+      whileTap={{ scale: 0.95 }}
+      onClick={onToggle}
+      className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${textMuted} ${hoverBg} ${hoverText}`}
+      title={isDark ? "Light mode" : "Dark mode"}
+    >
+      <AnimatePresence mode="wait">
+        {isDark ? (
+          <motion.svg
+            key="sun"
+            initial={{ opacity: 0, rotate: -90 }}
+            animate={{ opacity: 1, rotate: 0 }}
+            exit={{ opacity: 0, rotate: 90 }}
+            transition={{ duration: 0.2 }}
+            className="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.5}
+              d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+            />
+          </motion.svg>
+        ) : (
+          <motion.svg
+            key="moon"
+            initial={{ opacity: 0, rotate: -90 }}
+            animate={{ opacity: 1, rotate: 0 }}
+            exit={{ opacity: 0, rotate: 90 }}
+            transition={{ duration: 0.2 }}
+            className="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.5}
+              d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+            />
+          </motion.svg>
+        )}
+      </AnimatePresence>
+    </motion.button>
+  );
+}
+
 function ViewModeToggle({
   viewMode,
   onToggle,
+  textMuted,
+  hoverBg,
 }: {
   viewMode: ViewMode;
   onToggle: () => void;
+  textMuted: string;
+  hoverBg: string;
 }) {
   const isFullscreen = viewMode === "fullscreen";
 
@@ -72,7 +171,7 @@ function ViewModeToggle({
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.95 }}
       onClick={onToggle}
-      className="flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+      className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${textMuted} ${hoverBg}`}
       title={isFullscreen ? "Grid view" : "Fullscreen view"}
     >
       <AnimatePresence mode="wait">

@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "motion/react";
+import { useTheme } from "@/app/context/theme-context";
 import { DateFilter } from "./date-filter";
 import { MemoryLaneCard } from "./memory-lane-card";
 import type { MemoryLane, DateFilterState } from "../types";
@@ -30,6 +31,9 @@ export function GridView({
   onDaySelect,
   onFilterReset,
 }: GridViewProps) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   return (
     <motion.div
       key="grid-view"
@@ -37,9 +41,13 @@ export function GridView({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.5 }}
-      className="absolute inset-0 overflow-y-auto bg-linear-to-br from-neutral-950 via-neutral-900 to-neutral-950"
+      className={`absolute inset-0 overflow-y-auto ${
+        isDark
+          ? "bg-linear-to-br from-neutral-950 via-neutral-900 to-neutral-950"
+          : "bg-linear-to-br from-stone-100 via-stone-50 to-stone-100"
+      }`}
     >
-      <GridBackground />
+      <GridBackground isDark={isDark} />
 
       <div className="relative z-10 px-6 pb-12 pt-24 md:px-12">
         <DateFilter
@@ -57,20 +65,20 @@ export function GridView({
 
         <LaneGrid lanes={lanes} />
 
-        <EmptyState show={lanes.length === 0} />
+        <EmptyState show={lanes.length === 0} isDark={isDark} />
       </div>
     </motion.div>
   );
 }
 
-function GridBackground() {
+function GridBackground({ isDark }: { isDark: boolean }) {
   return (
     <div
-      className="pointer-events-none absolute inset-0 opacity-[0.03]"
-      style={{
-        backgroundImage: `radial-gradient(circle at 1px 1px, white 1px, transparent 0)`,
-        backgroundSize: "40px 40px",
-      }}
+      className={`pointer-events-none absolute inset-0 bg-[length:40px_40px] opacity-[0.03] ${
+        isDark
+          ? "bg-[radial-gradient(circle_at_1px_1px,white_1px,transparent_0)]"
+          : "bg-[radial-gradient(circle_at_1px_1px,black_1px,transparent_0)]"
+      }`}
     />
   );
 }
@@ -103,7 +111,7 @@ function getGridClass(count: number): string {
   return "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
 }
 
-function EmptyState({ show }: { show: boolean }) {
+function EmptyState({ show, isDark }: { show: boolean; isDark: boolean }) {
   return (
     <AnimatePresence>
       {show && (
@@ -113,9 +121,15 @@ function EmptyState({ show }: { show: boolean }) {
           exit={{ opacity: 0 }}
           className="mt-12 flex flex-col items-center justify-center py-12 text-center"
         >
-          <div className="rounded-full bg-white/5 p-6">
+          <div
+            className={`rounded-full p-6 ${
+              isDark ? "bg-white/5" : "bg-black/5"
+            }`}
+          >
             <svg
-              className="h-12 w-12 text-white/30"
+              className={`h-12 w-12 ${
+                isDark ? "text-white/30" : "text-black/30"
+              }`}
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -128,8 +142,18 @@ function EmptyState({ show }: { show: boolean }) {
               />
             </svg>
           </div>
-          <p className="mt-4 text-lg text-white/50">No memories found</p>
-          <p className="mt-1 text-sm text-white/30">
+          <p
+            className={`mt-4 text-lg ${
+              isDark ? "text-white/50" : "text-black/50"
+            }`}
+          >
+            No memories found
+          </p>
+          <p
+            className={`mt-1 text-sm ${
+              isDark ? "text-white/30" : "text-black/30"
+            }`}
+          >
             Try selecting a different date
           </p>
         </motion.div>

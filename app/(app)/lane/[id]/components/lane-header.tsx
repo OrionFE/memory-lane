@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { useTheme } from "@/app/context/theme-context";
 import type { MemoryLane } from "../types";
 
 interface LaneHeaderProps {
@@ -9,6 +10,9 @@ interface LaneHeaderProps {
 }
 
 export function LaneHeader({ lane, memoryCount }: LaneHeaderProps) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   const formattedDate = new Date(lane.date).toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
@@ -27,7 +31,13 @@ export function LaneHeader({ lane, memoryCount }: LaneHeaderProps) {
           alt={lane.title}
           className="h-full w-full object-cover"
         />
-        <div className="absolute inset-0 bg-linear-to-t from-neutral-950 via-neutral-950/50 to-neutral-950/30" />
+        <div
+          className={`absolute inset-0 ${
+            isDark
+              ? "bg-linear-to-t from-neutral-950 via-neutral-950/20 to-transparent"
+              : "bg-linear-to-t from-stone-50 via-stone-50/35 to-transparent"
+          }`}
+        />
       </div>
 
       {/* Content */}
@@ -38,12 +48,32 @@ export function LaneHeader({ lane, memoryCount }: LaneHeaderProps) {
           transition={{ delay: 0.4, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           className="mx-auto max-w-4xl"
         >
-          <p className="text-sm text-white/60">{formattedDate}</p>
-          <h1 className="mt-2 font-playfair text-4xl text-white md:text-6xl">
+          <p
+            className={`text-sm ${
+              isDark ? "text-white/60" : "text-neutral-600"
+            }`}
+          >
+            {formattedDate}
+          </p>
+          <h1
+            className={`mt-2 font-playfair text-4xl md:text-6xl ${
+              isDark ? "text-white" : "text-neutral-900"
+            }`}
+          >
             {lane.title}
           </h1>
-          <p className="mt-3 text-lg text-white/70">{lane.description}</p>
-          <p className="mt-4 text-sm text-white/50">
+          <p
+            className={`mt-3 text-lg ${
+              isDark ? "text-white/70" : "text-neutral-700"
+            }`}
+          >
+            {lane.description}
+          </p>
+          <p
+            className={`mt-4 text-sm ${
+              isDark ? "text-white/50" : "text-neutral-500"
+            }`}
+          >
             {memoryCount} {memoryCount === 1 ? "memory" : "memories"}
           </p>
         </motion.div>

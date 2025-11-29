@@ -3,6 +3,7 @@
 import { use, useState, useCallback } from "react";
 import { notFound } from "next/navigation";
 import { AnimatePresence } from "motion/react";
+import { useTheme } from "@/app/context/theme-context";
 import { mockMemoryLanes } from "@/__mocks__/memory-lanes";
 import { getMemoriesByLaneId } from "@/__mocks__/memories";
 import { LaneNavbar } from "./components/lane-navbar";
@@ -17,6 +18,8 @@ interface PageProps {
 
 export default function LanePage({ params }: PageProps) {
   const { id } = use(params);
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const [showAddModal, setShowAddModal] = useState(false);
 
   const lane = mockMemoryLanes.find((l) => l.id === id);
@@ -36,7 +39,9 @@ export default function LanePage({ params }: PageProps) {
   }, []);
 
   return (
-    <div className="min-h-screen bg-neutral-950">
+    <div
+      className={`min-h-screen ${isDark ? "bg-neutral-950" : "bg-stone-50"}`}
+    >
       {/* Fixed navbar */}
       <LaneNavbar title={lane.title} onAddMemory={handleAddMemory} />
 

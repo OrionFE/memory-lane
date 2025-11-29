@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "motion/react";
+import { useTheme } from "@/app/context/theme-context";
 import type { DateFilterState } from "../types";
 
 interface DateFilterProps {
@@ -28,6 +29,8 @@ export function DateFilter({
   onDaySelect,
   onReset,
 }: DateFilterProps) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const isFiltered = state.mode !== "all";
 
   return (
@@ -42,12 +45,14 @@ export function DateFilter({
         count={count}
         isFiltered={isFiltered}
         onReset={onReset}
+        isDark={isDark}
       />
 
       <YearSelector
         years={availableYears}
         selectedYear={state.year}
         onSelect={onYearSelect}
+        isDark={isDark}
       />
 
       <MonthSelector
@@ -55,6 +60,7 @@ export function DateFilter({
         selectedYear={state.year}
         selectedMonth={state.month}
         onSelect={onMonthSelect}
+        isDark={isDark}
       />
 
       <DaySelector
@@ -62,6 +68,7 @@ export function DateFilter({
         selectedMonth={state.month}
         selectedDay={state.day}
         onSelect={onDaySelect}
+        isDark={isDark}
       />
     </motion.div>
   );
@@ -72,19 +79,25 @@ function FilterHeader({
   count,
   isFiltered,
   onReset,
+  isDark,
 }: {
   title: string;
   count: number;
   isFiltered: boolean;
   onReset: () => void;
+  isDark: boolean;
 }) {
   return (
     <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div>
-        <h2 className="font-playfair text-3xl text-white md:text-4xl">
+        <h2
+          className={`font-playfair text-3xl md:text-4xl ${
+            isDark ? "text-white" : "text-neutral-900"
+          }`}
+        >
           {title}
         </h2>
-        <p className="mt-2 text-white/50">
+        <p className={isDark ? "mt-2 text-white/50" : "mt-2 text-neutral-500"}>
           {count} collection{count !== 1 ? "s" : ""}
         </p>
       </div>
@@ -96,7 +109,11 @@ function FilterHeader({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.9 }}
             onClick={onReset}
-            className="flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-sm text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+            className={`flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors ${
+              isDark
+                ? "border-white/20 text-white/70 hover:bg-white/10 hover:text-white"
+                : "border-neutral-300 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+            }`}
           >
             <svg
               className="h-4 w-4"
@@ -123,10 +140,12 @@ function YearSelector({
   years,
   selectedYear,
   onSelect,
+  isDark,
 }: {
   years: number[];
   selectedYear: number | null;
   onSelect: (year: number) => void;
+  isDark: boolean;
 }) {
   return (
     <motion.div
@@ -141,8 +160,12 @@ function YearSelector({
           onClick={() => onSelect(year)}
           className={`rounded-full px-4 py-2 text-sm font-medium transition-all ${
             selectedYear === year
-              ? "bg-white text-black"
-              : "border border-white/20 text-white/70 hover:bg-white/10 hover:text-white"
+              ? isDark
+                ? "bg-white text-black"
+                : "bg-neutral-900 text-white"
+              : isDark
+              ? "border border-white/20 text-white/70 hover:bg-white/10 hover:text-white"
+              : "border border-neutral-300 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
           }`}
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
@@ -159,11 +182,13 @@ function MonthSelector({
   selectedYear,
   selectedMonth,
   onSelect,
+  isDark,
 }: {
   months: number[];
   selectedYear: number | null;
   selectedMonth: number | null;
   onSelect: (month: number) => void;
+  isDark: boolean;
 }) {
   if (!selectedYear || months.length === 0) return null;
 
@@ -182,8 +207,12 @@ function MonthSelector({
             onClick={() => onSelect(month)}
             className={`rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
               selectedMonth === month
-                ? "bg-white/90 text-black"
-                : "border border-white/15 text-white/60 hover:bg-white/10 hover:text-white"
+                ? isDark
+                  ? "bg-white/90 text-black"
+                  : "bg-neutral-800 text-white"
+                : isDark
+                ? "border border-white/15 text-white/60 hover:bg-white/10 hover:text-white"
+                : "border border-neutral-200 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
             }`}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
@@ -206,11 +235,13 @@ function DaySelector({
   selectedMonth,
   selectedDay,
   onSelect,
+  isDark,
 }: {
   days: number[];
   selectedMonth: number | null;
   selectedDay: number | null;
   onSelect: (day: number) => void;
+  isDark: boolean;
 }) {
   if (selectedMonth === null || days.length === 0) return null;
 
@@ -229,8 +260,12 @@ function DaySelector({
             onClick={() => onSelect(day)}
             className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium transition-all ${
               selectedDay === day
-                ? "bg-white/80 text-black"
-                : "border border-white/10 text-white/50 hover:bg-white/10 hover:text-white"
+                ? isDark
+                  ? "bg-white/80 text-black"
+                  : "bg-neutral-700 text-white"
+                : isDark
+                ? "border border-white/10 text-white/50 hover:bg-white/10 hover:text-white"
+                : "border border-neutral-200 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
             }`}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
