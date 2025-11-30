@@ -1,3 +1,17 @@
+<img width="3800" height="2070" alt="image" src="https://github.com/user-attachments/assets/f1a241c1-302e-44bf-8071-0e2e9d20068c" />
+
+
+
+
+![Design/Product/Frontend](https://img.shields.io/badge/Design%20%2F%20Product%20%2F%20Frontend-4h-purple?style=for-the-badge)
+![Backend](https://img.shields.io/badge/Backend-3h-green?style=for-the-badge)
+![Total](https://img.shields.io/badge/Total-7h-orange?style=for-the-badge)
+
+[![Live Preview](https://img.shields.io/badge/Live%20Preview-Open%20App-blue?style=for-the-badge)](https://memory-lane-rho.vercel.app/)
+
+
+
+
 # Memory Lane
 
 A beautiful, immersive web application for creating and sharing collections of memories with friends and family.
@@ -41,6 +55,16 @@ I chose HeroUI because of familiarity and because it provides beautiful componen
 
 **PostgreSQL + Supabase**
 PostgreSQL was the natural choice for a data model with clear relationships (users → memory lanes → memories). Its ACID compliance ensures data integrity, and features like Row Level Security (RLS) allow fine-grained access control at the database level.
+
+### Database Schema
+<img width="2054" height="1634" alt="image" src="https://github.com/user-attachments/assets/915615cf-633f-4bf2-b1ba-f2cc4b9abb68" />
+
+**Relationships:**
+
+- A **user** can have many **memory lanes**
+- A **memory lane** can have many **memories**
+- Both tables reference `auth.users` for ownership and RLS policies
+
 
 Supabase bundles everything in one place:
 
